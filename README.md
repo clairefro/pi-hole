@@ -30,11 +30,15 @@ docker compose run --rm --entrypoint sh pi  # shell
 
 Exit Pi with `Ctrl+C` or `Ctrl+D`. Inspect a live container in another tab via `docker ps` + `docker exec -it <name> sh`.
 
-## Layout & Gotchas
+## Host vs. Container
 
-- `docker-compose.yaml` + `.env` → mounts `workspace` (`/workspace`) and `pi-state` (`/pi-state`, `HOME=/pi-state/home`); Compose fills the model template at startup.
-- Reset state: `docker compose down -v` | Clear stuck name: `docker rm -f pi-dev`.
-- Keep literal test keys out of Git; store your key in `.env`, which is ignored by Git.
+| Host | Container |
+| --- | --- |
+| `workspace/` | `/workspace` — files you work on |
+| `pi-state` Docker volume | `/pi-state/home` — Pi settings and session history |
+| `.env` | API endpoint, model, and key configuration |
+
+The container starts in `/workspace` with `HOME=/pi-state/home`. Rerun `./run` after changing `.env`; Docker Compose rebuilds the image and restores the model configuration. Reset Pi state with `docker compose down -v`; remove a stuck container with `docker rm -f pi-dev`. Keep API keys out of Git; `.env` is ignored.
 
 ## Pi Usage
 
