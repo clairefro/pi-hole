@@ -1,11 +1,15 @@
 #!/usr/bin/env sh
 set -eu
 
+# Resolve paths relative to this script, regardless of the current directory.
 DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 MODELS_EXAMPLE="$DIR/models.example.json"
 ENV_EXAMPLE="$DIR/.env.example"
 ENV_TARGET="$DIR/.env"
+WORKSPACE="$DIR/workspace"
+GITIGNORE_EXAMPLE="$DIR/workspace.gitignore"
 
+# Accept only the help option; setup takes no other arguments.
 case "${1:-}" in
   -h|--help)
     echo "Usage: ./setup"
@@ -19,6 +23,7 @@ case "${1:-}" in
     ;;
 esac
 
+# Check required templates before making changes.
 if [ ! -f "$MODELS_EXAMPLE" ]; then
   echo "Error: models.example.json not found at $MODELS_EXAMPLE" >&2
   exit 1
@@ -29,12 +34,44 @@ if [ ! -f "$ENV_EXAMPLE" ]; then
   exit 1
 fi
 
+if [ ! -f "$GITIGNORE_EXAMPLE" ]; then
+  echo "Error: workspace.gitignore not found at $GITIGNORE_EXAMPLE" >&2
+  exit 1
+fi
+
+# Create configuration once, preserving any existing settings and API key.
 if [ ! -f "$ENV_TARGET" ]; then
   cp "$ENV_EXAMPLE" "$ENV_TARGET"
   echo "Created $ENV_TARGET from .env.example."
-  echo "Edit $ENV_TARGET with your endpoint URL, model ID, and API key."
+  echo "Edit $ENV_TARGET with your endpoint URL, model ID, API key, and optional Git identity."
 else
   echo "$ENV_TARGET already exists; keeping it unchanged."
+fi
+
+# Populate the workspace ignore rules without replacing an existing file or link.
+mkdir -p "$WORKSPACE"
+if [ -e "$WORKSPACE/.gitignore" ] || [ -L "$WORKSPACE/.gitignore" ]; then
+  echo "$WORKSPACE/.gitignore already exists; keeping it unchanged."
+else
+  cp "$GITIGNORE_EXAMPLE" "$WORKSPACE/.gitignore"
+  echo "Created $WORKSPACE/.gitignore from workspace.gitignore."
+fi
+
+# Initialize only new repositories, using the host user ID for file access.
+# The initial commit contains only the workspace ignore file.
+if [ -e "$WORKSPACE/.git" ] || [ -L "$WORKSPACE/.git" ]; then
+  echo "$WORKSPACE/.git already exists; keeping it unchanged."
+else
+  (
+    cd "$DIR"
+    docker compose run --build --rm -T --no-deps \
+      --user "$(id -u):$(id -g)" --entrypoint sh pi -c '
+        git init /workspace &&
+        git -C /workspace add -f -- .gitignore &&
+        git -C /workspace commit -m "Initialize workspace ignore rules" \
+          -- .gitignore
+      '
+  )
 fi
 
 echo "Run ./run to start Pi."

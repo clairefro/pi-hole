@@ -17,6 +17,36 @@ chmod +x run setup
 ./run
 ```
 
+Setup initializes a separate Git repository in `workspace/` if it does not
+already contain one, using Git in the container. Docker must be running. Setup
+also copies `workspace.gitignore` to `workspace/.gitignore` if absent. For a new
+repository, its initial commit contains only `.gitignore`; existing repositories
+are not committed.
+
+Container commits default to `Pi Agent <pi-agent@localhost>`. To change the
+identity, add these lines to `.env` with your preferred name and email. Configure
+them before running setup if you want to use them for the initial commit:
+
+```dotenv
+GIT_AUTHOR_NAME=Your Name
+GIT_AUTHOR_EMAIL=you@example.com
+```
+
+The committer defaults to the author; set `GIT_COMMITTER_NAME` and
+`GIT_COMMITTER_EMAIL` separately to change it. These environment variables
+override Git's configured identity inside the container. Existing `.env` files
+are not changed by setup.
+
+To review future edits with `git diff`, first stage and commit the files you
+want to track. For example, inside Pi:
+
+```text
+!!git add -- challenge.js
+!!git commit -m "Track workspace files"
+```
+
+In Pi, use `!git diff` to review changes to tracked files.
+
 ## Usage
 
 ```sh
@@ -38,7 +68,7 @@ Exit Pi with `Ctrl+C` or `Ctrl+D`. Inspect a live container in another tab via `
 | `pi-state/` volume | `/pi-state/home` — Pi settings and session history |
 | `.env`             | API endpoint, model, and key configuration         |
 
-The container starts in `/workspace` with `HOME=/pi-state/home`. After changing `.env` or models, rerun `./run --build` (Docker Compose rebuilds the image). Reset Pi state with `docker compose down -v`; remove a stuck container with `docker rm -f pi-dev`. Keep API keys out of Git; `.env` is ignored.
+The container starts in `/workspace` with `HOME=/pi-state/home`. After changing `.env` or models, rerun `./run` (Docker Compose rebuilds the image). Reset Pi state with `docker compose down -v`; remove a stuck container with `docker rm -f pi-dev`. Keep API keys out of Git; `.env` is ignored.
 
 ## Pi Usage
 
