@@ -14,38 +14,12 @@ Requirements
 ```sh
 chmod +x run setup
 ./setup
+# Edit .env with your endpoint, model ID, and API key
 ./run
 ```
 
-Setup initializes a separate Git repository in `workspace/` if it does not
-already contain one, using Git in the container. Docker must be running. Setup
-also copies `workspace.gitignore` to `workspace/.gitignore` if absent. For a new
-repository, its initial commit contains only `.gitignore`; existing repositories
-are not committed.
-
-Container commits default to `Pi Agent <pi-agent@localhost>`. To change the
-identity, add these lines to `.env` with your preferred name and email. Configure
-them before running setup if you want to use them for the initial commit:
-
-```dotenv
-GIT_AUTHOR_NAME=Your Name
-GIT_AUTHOR_EMAIL=you@example.com
-```
-
-The committer defaults to the author; set `GIT_COMMITTER_NAME` and
-`GIT_COMMITTER_EMAIL` separately to change it. These environment variables
-override Git's configured identity inside the container. Existing `.env` files
-are not changed by setup.
-
-To review future edits with `git diff`, first stage and commit the files you
-want to track. For example, inside Pi:
-
-```text
-!!git add -- challenge.js
-!!git commit -m "Track workspace files"
-```
-
-In Pi, use `!git diff` to review changes to tracked files.
+Docker must be running for setup. Edit the generated `.env` with your endpoint,
+model ID, and API key before starting Pi.
 
 ## Usage
 
@@ -105,3 +79,89 @@ Prefix a command with `!` to run it and send its output to Pi, or use `!!` to ru
 - `/tree`, `/fork`, `/clone` — branch session
 - `/copy` (`Ctrl+X`) — copy last response
 - `/export` — save session (HTML/JSONL)
+
+## Git in the Workspace
+
+`workspace/` is a separate Git repository mounted at `/workspace` in the
+container. The parent project ignores `workspace/`, so check the workspace
+repository rather than the parent for your files. Its Git history lives in
+`workspace/.git` on the host and persists when the Pi state volume is removed.
+
+On first setup, container Git initializes the repository if `workspace/.git`
+does not exist. Setup copies `workspace.gitignore` to `workspace/.gitignore`
+if absent and commits only that file in the new repository. Existing ignore
+files are left unchanged, and setup does not commit to an existing repository.
+
+### Git Identity
+
+Commits default to `Pi Agent <pi-agent@localhost>`. Override in `.env`:
+
+```dotenv
+GIT_AUTHOR_NAME=Your Name
+GIT_AUTHOR_EMAIL=you@example.com
+```
+
+`GIT_COMMITTER_NAME` and `GIT_COMMITTER_EMAIL` default to the author. These
+variables override container Git configuration; restart Pi after changing them.
+For the initial commit, create and edit `.env` from `.env.example` before
+`./setup`, which preserves existing `.env` files.
+
+### Reviewing Changes
+
+Git detects new files as **untracked**, but does not automatically stage them.
+In Pi, use `!!` to run Git commands without sending their output to the model:
+
+```text
+!!git status                     # list untracked, staged, and modified files
+!!git diff                       # review unstaged changes to tracked files
+!!git add -- example.txt         # stage a new or changed file
+!!git add .                      # stage all files in current dir
+!!git diff --cached              # review staged changes, including new files
+!!git commit -m "Describe changes"
+!!git log                        # show commit history
+```
+
+`git diff` does not show untracked files; after staging a new file, use `git diff --cached` to review it.
+
+The workspace `.gitignore` excludes common generated and sensitive files, but
+review staged changes before committing.
+
+If Git is installed on the host, `git -C workspace status` checks the same
+workspace repository.
+
+### Reverting Changes
+
+```text
+!!git restore --staged -- example.txt  # unstage; keep working-file changes
+!!git restore -- example.txt           # discard unstaged changes to the file
+!!git revert HEAD                      # undo the latest commit with a new commit
+```
+
+Replace `example.txt` with your file. **Discarded changes cannot be recovered
+through Git.** `git restore` does not remove untracked files. Reverting a merge
+commit requires additional options. Unstaging and reverting require an existing
+commit.
+
+To return tracked files to an earlier commit without rewriting history, start
+with a clean working tree. For a linear history, replace `COMMIT_HASH` with the
+earlier commit's hash:
+
+```text
+!!git revert --no-commit COMMIT_HASH..HEAD
+!!git commit -m "Revert to earlier commit"
+```
+
+This reverts the commits after `COMMIT_HASH` and records the result as a new
+commit. Resolve any conflicts before committing.
+
+### Hard Reset
+
+**Warning:** A hard reset moves the branch to an earlier commit and discards
+staged and unstaged tracked changes. It may also delete untracked files that
+obstruct the reset. Avoid resetting shared history.
+
+```text
+!!git reset --hard COMMIT_HASH
+```
+
+Replace `COMMIT_HASH` with the commit to return to.
