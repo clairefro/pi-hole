@@ -2,96 +2,39 @@
 set -eu
 
 DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-EXAMPLE="$DIR/models.example.json"
-TARGET="$DIR/models.json"
+MODELS_EXAMPLE="$DIR/models.example.json"
 ENV_EXAMPLE="$DIR/.env.example"
 ENV_TARGET="$DIR/.env"
-ENV_CREATED=0
-FORCE=0
 
 case "${1:-}" in
-  -f|--force) FORCE=1 ;;
   -h|--help)
-    echo "Usage: ./setup [--force]"
+    echo "Usage: ./setup"
     exit 0
+    ;;
+  "")
+    ;;
+  *)
+    echo "Usage: ./setup" >&2
+    exit 2
     ;;
 esac
 
-if [ ! -f "$EXAMPLE" ]; then
-  echo "Error: models.example.json not found at $EXAMPLE" >&2
+if [ ! -f "$MODELS_EXAMPLE" ]; then
+  echo "Error: models.example.json not found at $MODELS_EXAMPLE" >&2
+  exit 1
+fi
+
+if [ ! -f "$ENV_EXAMPLE" ]; then
+  echo "Error: .env.example not found at $ENV_EXAMPLE" >&2
   exit 1
 fi
 
 if [ ! -f "$ENV_TARGET" ]; then
-  if [ ! -f "$ENV_EXAMPLE" ]; then
-    echo "Error: .env.example not found at $ENV_EXAMPLE" >&2
-    exit 1
-  fi
   cp "$ENV_EXAMPLE" "$ENV_TARGET"
   echo "Created $ENV_TARGET from .env.example."
-  ENV_CREATED=1
+  echo "Edit $ENV_TARGET with your endpoint URL, model ID, and API key."
+else
+  echo "$ENV_TARGET already exists; keeping it unchanged."
 fi
 
-if [ "$ENV_CREATED" -eq 1 ]; then
-  echo "Edit $ENV_TARGET with your endpoint URL, model ID, and API key, then rerun ./setup."
-  exit 0
-fi
-
-if [ -f "$TARGET" ] && [ "$FORCE" -ne 1 ]; then
-  echo "models.json already exists at $TARGET (use ./setup --force to overwrite)."
-  echo "Edit $ENV_TARGET and rerun ./setup --force to regenerate it."
-  exit 0
-fi
-
-if ! command -v python3 >/dev/null 2>&1; then
-  echo "Error: python3 is required to generate $TARGET." >&2
-  exit 1
-fi
-
-python3 - "$ENV_TARGET" "$EXAMPLE" "$TARGET" <<'PY'
-import json
-import sys
-
-env_path, template_path, target_path = sys.argv[1:]
-required = ("LLM_BASE_URL", "LLM_MODEL_ID", "LLM_API_KEY")
-values = {}
-
-with open(env_path, encoding="utf-8") as env_file:
-    for raw_line in env_file:
-        line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        value = value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
-            value = value[1:-1]
-        values[key.strip()] = value
-
-missing = [key for key in required if not values.get(key)]
-if missing:
-    print("Error: set these values in .env before generating models.json: " + ", ".join(missing), file=sys.stderr)
-    sys.exit(1)
-
-with open(template_path, encoding="utf-8") as template_file:
-    config = json.load(template_file)
-
-def expand(value):
-    if isinstance(value, dict):
-        return {key: expand(item) for key, item in value.items()}
-    if isinstance(value, list):
-        return [expand(item) for item in value]
-    if isinstance(value, str):
-        for key in ("LLM_BASE_URL", "LLM_MODEL_ID"):
-            value = value.replace("${" + key + "}", values[key])
-    return value
-
-config = expand(config)
-with open(target_path, "w", encoding="utf-8") as target_file:
-    json.dump(config, target_file, indent=2)
-    target_file.write("\n")
-PY
-
-cat <<EOF
-Created $TARGET from models.example.json and the values in $ENV_TARGET.
-Run ./run to start Pi.
-EOF
+echo "Run ./run to start Pi."

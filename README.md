@@ -10,7 +10,6 @@ see [Pi documentation](https://docs.pi.dev/latest)
 chmod +x run setup
 ./setup # creates .env from .env.example the first time
 # Edit .env with your endpoint URL, model ID, and API key.
-./setup # generates models.json from .env (use --force to regenerate an existing file)
 ./run
 ```
 
@@ -27,7 +26,7 @@ Exit Pi with `Ctrl+C` or `Ctrl+D`. Inspect a live container in another tab via `
 
 ## Layout & Gotchas
 
-- `compose.yaml` + `models.json` → mounts `pi-workspace` (`/workspace`) and `pi-state` (`/pi-state`, `HOME=/pi-state/home`).
+- `docker-compose.yaml` + `.env` → mounts `workspace` (`/workspace`) and `pi-state` (`/pi-state`, `HOME=/pi-state/home`); Compose fills the model template at startup.
 - `pull-out` (`chmod +x pull-out`) → read-only volume export script in this folder.
 - `user: "0:0"` + `cap_drop: [ALL]` avoids Docker Desktop `chown`/`EACCES` errors.
 - Reset state: `docker compose down -v` | Clear stuck name: `docker rm -f pi-dev`.
@@ -40,8 +39,17 @@ Exit Pi with `Ctrl+C` or `Ctrl+D`. Inspect a live container in another tab via `
 - **Send:** `Enter` (`Shift+Enter` for newline, `Ctrl+G` for external editor)
 - **Reference files:** `@` to search, `Tab` to autocomplete
 - **Images:** paste or drag into terminal
-- **Shell commands:** `!<cmd>` (sends output to Pi), `!!<cmd>` (does not send output)
 - **Toggle views:** `Ctrl+O` tool outputs, `Ctrl+T` thinking blocks
+
+### Running Bash Commands
+
+Prefix a command with `!` to run it and send its output to Pi, or use `!!` to run it without sending the output to Pi.
+
+```text
+!pwd
+!ls -la
+!!git status --short
+```
 
 ### Controlling Mid-Task
 

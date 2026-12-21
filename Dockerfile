@@ -2,7 +2,7 @@ FROM node:22-bookworm-slim
 
 # Basic dev tools Pi will use inside the container
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    git curl jq ripgrep fd-find ca-certificates build-essential python3 \
+    git curl jq ripgrep fd-find ca-certificates build-essential python3 gettext-base \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Pi globally (non-interactive)

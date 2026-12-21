@@ -1,9 +1,7 @@
 services:
   pi:
-    environment:
-      LLM_BASE_URL: ${LLM_BASE_URL:?Set LLM_BASE_URL in .env}
-      LLM_MODEL_ID: ${LLM_MODEL_ID:?Set LLM_MODEL_ID in .env}
-      LLM_API_KEY: ${LLM_API_KEY:?Set LLM_API_KEY in .env}
+    env_file:
+      - .env
     build:
       context: .
       dockerfile: Dockerfile
@@ -18,7 +16,7 @@ services:
     volumes:
       - ./workspace:/workspace
       - pi-state:/pi-state
-      - ./models.json:/tmp/models.json:ro
+      - ./models.example.json:/tmp/models.example.json:ro
     working_dir: /workspace
     user: "0:0"
     command:
@@ -26,7 +24,7 @@ services:
       - -c
       - |
         mkdir -p /pi-state/home/.pi/agent /workspace &&
-        cp /tmp/models.json /pi-state/home/.pi/agent/models.json &&
+        envsubst '$${LLM_BASE_URL} $${LLM_MODEL_ID}' < /tmp/models.example.json > /pi-state/home/.pi/agent/models.json &&
         export HOME=/pi-state/home &&
         cd /workspace &&
         exec pi

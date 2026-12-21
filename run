@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 
 if [ "$#" -eq 0 ]; then
-  exec docker compose run --rm --name pi-dev pi
+  exec docker compose run --build --rm --name pi-dev pi
 else
-  exec docker compose run --rm --entrypoint sh pi -c "$*"
+  exec docker compose run --build --rm --entrypoint sh pi -c "$*"
 fi

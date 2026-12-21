@@ -4,7 +4,7 @@
     "custom": {
       "baseUrl": "${LLM_BASE_URL}",
       "api": "openai-completions",
-      "apiKey": "$LLM_API_KEY",
+      "apiKey": "${LLM_API_KEY}",
       "models": [
         {
           "id": "${LLM_MODEL_ID}",
