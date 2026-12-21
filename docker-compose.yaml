@@ -1,0 +1,35 @@
+services:
+  pi:
+    environment:
+      LLM_BASE_URL: ${LLM_BASE_URL:?Set LLM_BASE_URL in .env}
+      LLM_MODEL_ID: ${LLM_MODEL_ID:?Set LLM_MODEL_ID in .env}
+      LLM_API_KEY: ${LLM_API_KEY:?Set LLM_API_KEY in .env}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pi-sandbox:local
+    stdin_open: true
+    tty: true
+    init: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./workspace:/workspace
+      - pi-state:/pi-state
+      - ./models.json:/tmp/models.json:ro
+    working_dir: /workspace
+    user: "0:0"
+    command:
+      - sh
+      - -c
+      - |
+        mkdir -p /pi-state/home/.pi/agent /workspace &&
+        cp /tmp/models.json /pi-state/home/.pi/agent/models.json &&
+        export HOME=/pi-state/home &&
+        cd /workspace &&
+        exec pi
+
+volumes:
+  pi-state:

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "custom": {
+      "baseUrl": "${LLM_BASE_URL}",
+      "api": "openai-completions",
+      "apiKey": "$LLM_API_KEY",
+      "models": [
+        {
+          "id": "${LLM_MODEL_ID}",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "thinkingLevelMap": { "off": null },
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+set -eu
+cd "$(dirname "$0")"
+
+if [ "$#" -eq 0 ]; then
+  exec docker compose run --rm --name pi-dev pi
+else
+  exec docker compose run --rm --entrypoint sh pi -c "$*"
+fi
