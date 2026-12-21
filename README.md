@@ -32,13 +32,13 @@ Exit Pi with `Ctrl+C` or `Ctrl+D`. Inspect a live container in another tab via `
 
 ## Host vs. Container
 
-| Host | Container |
-| --- | --- |
-| `workspace/` | `/workspace` — files you work on |
-| `pi-state` Docker volume | `/pi-state/home` — Pi settings and session history |
-| `.env` | API endpoint, model, and key configuration |
+| Host               | Container                                          |
+| ------------------ | -------------------------------------------------- |
+| `workspace/`       | `/workspace` — files you work on                   |
+| `pi-state/` volume | `/pi-state/home` — Pi settings and session history |
+| `.env`             | API endpoint, model, and key configuration         |
 
-The container starts in `/workspace` with `HOME=/pi-state/home`. Rerun `./run` after changing `.env`; Docker Compose rebuilds the image and restores the model configuration. Reset Pi state with `docker compose down -v`; remove a stuck container with `docker rm -f pi-dev`. Keep API keys out of Git; `.env` is ignored.
+The container starts in `/workspace` with `HOME=/pi-state/home`. After changing `.env` or models, rerun `./run --build` (Docker Compose rebuilds the image). Reset Pi state with `docker compose down -v`; remove a stuck container with `docker rm -f pi-dev`. Keep API keys out of Git; `.env` is ignored.
 
 ## Pi Usage
 
@@ -75,9 +75,3 @@ Prefix a command with `!` to run it and send its output to Pi, or use `!!` to ru
 - `/tree`, `/fork`, `/clone` — branch session
 - `/copy` (`Ctrl+X`) — copy last response
 - `/export` — save session (HTML/JSONL)
-
-### Resuming Sessions
-
-- `pi -c` / `pi --continue` — most recent session in `/workspace`
-- `pi -r` / `pi --resume` — pick from saved sessions
-- `pi --no-session` — throwaway session
